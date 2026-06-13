@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IBPS Prep Tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.1.0/iconfont/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f5f4ef; --card:#ffffff; --border:#e2e0d8; --border2:#c9c7bd;
+  --text:#1a1a18; --text2:#5f5e5a; --text3:#888780;
+  --navy:#0C447C; --navy-bg:#E6F1FB; --navy-d:#042C53;
+  --teal:#085041; --teal-bg:#E1F5EE; --teal-d:#04342C;
+  --amber:#633806; --amber-bg:#FAEEDA; --amber-d:#412402;
+  --purple:#3C3489; --purple-bg:#EEEDFE; --purple-d:#26215C;
+  --red:#791F1F; --red-bg:#FCEBEB;
+  --green:#27500A; --green-bg:#EAF3DE;
+  --radius-md:8px; --radius-lg:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#181715; --card:#232220; --border:#3a3935; --border2:#4d4c47;
+    --text:#f0efe9; --text2:#b4b2a9; --text3:#888780;
+    --navy:#B5D4F4; --navy-bg:#0C447C; --navy-d:#E6F1FB;
+    --teal:#9FE1CB; --teal-bg:#085041; --teal-d:#E1F5EE;
+    --amber:#FAC775; --amber-bg:#633806; --amber-d:#FAEEDA;
+    --purple:#CECBF6; --purple-bg:#3C3489; --purple-d:#EEEDFE;
+    --red:#F7C1C1; --red-bg:#791F1F;
+    --green:#C0DD97; --green-bg:#27500A;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--text); line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:1000px;margin:0 auto;padding:24px 16px 80px}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.header h1{font-size:22px;font-weight:500}
+.header .sub{font-size:13px;color:var(--text2);margin-top:2px}
+.nav{display:flex;gap:6px;margin-bottom:24px;border-bottom:1px solid var(--border);padding-bottom:0;overflow-x:auto}
+.nav button{
+  background:none;border:none;padding:10px 16px;font-size:14px;color:var(--text2);
+  cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-family:inherit;
+  transition:.15s;
+}
+.nav button.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:500}
+.nav button:hover:not(.active){color:var(--text)}
+.view{display:none}
+.view.active{display:block;animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.grid{display:grid;gap:12px}
+.grid-4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.grid-2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+
+.stat-card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.stat-card .label{font-size:12px;color:var(--text2);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.stat-card .value{font-size:26px;font-weight:500}
+.stat-card .value.small{font-size:18px}
+.stat-card .delta{font-size:12px;margin-top:4px;color:var(--text3)}
+
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;font-weight:500;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h2 i{font-size:18px;color:var(--navy)}
+
+.progress-bar{height:8px;background:var(--border);border-radius:999px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;background:var(--navy);border-radius:999px;transition:width .4s ease}
+
+.section-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px}
+.tag-q{background:var(--navy-bg);color:var(--navy-d)}
+.tag-r{background:var(--purple-bg);color:var(--purple-d)}
+.tag-e{background:var(--teal-bg);color:var(--teal-d)}
+.tag-ga{background:var(--amber-bg);color:var(--amber-d)}
+
+.week-row{
+  display:flex;align-items:center;gap:12px;padding:10px 0;
+  border-bottom:0.5px solid var(--border);
+}
+.week-row:last-child{border-bottom:none}
+.week-row .wk-num{
+  width:36px;height:36px;border-radius:50%;background:var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;
+  color:var(--text2);flex-shrink:0;
+}
+.week-row.done .wk-num{background:var(--green-bg);color:var(--green)}
+.week-row .wk-info{flex:1;min-width:0}
+.week-row .wk-title{font-size:14px;font-weight:500}
+.week-row .wk-sub{font-size:12px;color:var(--text2);margin-top:1px}
+.week-row .wk-score{font-size:13px;font-weight:500;color:var(--navy);text-align:right;min-width:60px}
+
+.topic-section{margin-bottom:16px}
+.topic-section .tsec-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.topic-item{
+  display:flex;align-items:flex-start;gap:10px;padding:8px 0;
+  border-bottom:0.5px solid var(--border);cursor:pointer;
+}
+.topic-item:last-child{border-bottom:none}
+.topic-item input[type=checkbox]{
+  width:18px;height:18px;margin-top:2px;flex-shrink:0;accent-color:var(--navy);cursor:pointer;
+}
+.topic-item .t-title{font-size:13.5px;font-weight:500}
+.topic-item .t-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.topic-item.checked .t-title{color:var(--text3);text-decoration:line-through}
+.topic-item.checked .t-sub{color:var(--text3)}
+
+.week-selector{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:16px}
+.week-selector button{
+  flex-shrink:0;padding:8px 14px;border-radius:999px;border:0.5px solid var(--border2);
+  background:var(--card);color:var(--text2);font-size:13px;cursor:pointer;font-family:inherit;
+}
+.week-selector button.active{background:var(--navy-bg);color:var(--navy-d);border-color:var(--navy);font-weight:500}
+
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-bottom:14px}
+.form-field label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px}
+.form-field input, .form-field textarea{
+  width:100%;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius-md);
+  background:var(--bg);color:var(--text);font-size:14px;font-family:inherit;
+}
+.form-field input:focus, .form-field textarea:focus{outline:2px solid var(--navy);outline-offset:1px}
+.form-field textarea{resize:vertical;min-height:60px}
+.btn{
+  padding:8px 18px;border-radius:var(--radius-md);border:0.5px solid var(--border2);
+  background:var(--card);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;
+  font-family:inherit;transition:.15s;
+}
+.btn:hover{background:var(--bg)}
+.btn:active{transform:scale(0.98)}
+.btn-primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn-primary:hover{opacity:0.9}
+
+.day-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.day-tabs button{
+  padding:6px 14px;border-radius:999px;border:0.5px solid var(--border2);
+  background:var(--card);color:var(--text2);font-size:12.5px;cursor:pointer;font-family:inherit;
+}
+.day-tabs button.active{background:var(--navy-bg);color:var(--navy-d);border-color:var(--navy);font-weight:500}
+
+.slot-row{
+  display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:0.5px solid var(--border);
+}
+.slot-row:last-child{border-bottom:none}
+.slot-time{font-size:12px;color:var(--text2);min-width:90px;flex-shrink:0;padding-top:1px}
+.slot-content{flex:1}
+.slot-title{font-size:13.5px;font-weight:500}
+.slot-sub{font-size:12px;color:var(--text2);margin-top:2px}
+.slot-check{width:18px;height:18px;accent-color:var(--navy);cursor:pointer;margin-top:2px;flex-shrink:0}
+
+.chart-wrap{position:relative;height:220px;margin-top:8px}
+
+.empty-msg{text-align:center;padding:30px 0;color:var(--text3);font-size:13px}
+
+.streak-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;
+  background:var(--amber-bg);color:var(--amber-d);font-size:13px;font-weight:500;
+}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--navy);color:#fff;padding:10px 20px;border-radius:var(--radius-md);
+  font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:100;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.note-text{font-size:13px;color:var(--text2);line-height:1.6;white-space:pre-wrap}
+.flex-between{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.small-muted{font-size:12px;color:var(--text3)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <h1>IBPS prep tracker</h1>
+      <div class="sub" id="dateLine">Loading...</div>
+    </div>
+    <div id="streakBadge" class="streak-badge"><i class="ti ti-flame"></i> 0 day streak</div>
+  </div>
+
+  <div class="nav">
+    <button class="active" data-view="dashboard"><i class="ti ti-dashboard" style="margin-right:5px"></i>Dashboard</button>
+    <button data-view="today"><i class="ti ti-checklist" style="margin-right:5px"></i>Today</button>
+    <button data-view="topics"><i class="ti ti-list-details" style="margin-right:5px"></i>Topics</button>
+    <button data-view="weekly"><i class="ti ti-edit" style="margin-right:5px"></i>Weekly log</button>
+    <button data-view="progress"><i class="ti ti-chart-line" style="margin-right:5px"></i>Progress</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="grid grid-4" style="margin-bottom:16px">
+      <div class="stat-card">
+        <div class="label"><i class="ti ti-calendar-event"></i> Days to prelims</div>
+        <div class="value" id="daysToPrelims">--</div>
+        <div class="delta">Target: 1 Oct 2026</div>
+      </div>
+      <div class="stat-card">
+        <div class="label"><i class="ti ti-target"></i> Current week</div>
+        <div class="value" id="currentWeek">--</div>
+        <div class="delta" id="currentPhase">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="label"><i class="ti ti-list-check"></i> Topics done</div>
+        <div class="value" id="topicsProgress">0%</div>
+        <div class="progress-bar"><div class="progress-fill" id="topicsBar" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="label"><i class="ti ti-clipboard-check"></i> Latest OMR score</div>
+        <div class="value" id="latestOmr">--</div>
+        <div class="delta" id="omrTrend">No mocks logged yet</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><i class="ti ti-calendar-week"></i> Week-by-week overview</h2>
+      <div id="weekOverview"></div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h2><i class="ti ti-bulb"></i> Quick tip</h2>
+        <p class="note-text" id="quickTip">Loading tip...</p>
+      </div>
+      <div class="card">
+        <h2><i class="ti ti-trophy"></i> This week's focus</h2>
+        <div id="weekFocus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TODAY -->
+  <div class="view" id="view-today">
+    <div class="day-tabs" id="dayTabs"></div>
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:10px">
+        <h2 style="margin-bottom:0"><i class="ti ti-checklist"></i> Daily checklist</h2>
+        <span class="small-muted" id="todayProgress">0 / 0 done</span>
+      </div>
+      <div id="todaySchedule"></div>
+    </div>
+  </div>
+
+  <!-- TOPICS -->
+  <div class="view" id="view-topics">
+    <div class="week-selector" id="topicWeekSelector"></div>
+    <div id="topicContent"></div>
+  </div>
+
+  <!-- WEEKLY LOG -->
+  <div class="view" id="view-weekly">
+    <div class="week-selector" id="logWeekSelector"></div>
+    <div class="card">
+      <h2><i class="ti ti-clipboard-text"></i> Mock test &amp; assessment log</h2>
+      <div class="form-grid">
+        <div class="form-field"><label>OMR mock score (/100)</label><input type="number" id="logOmr" min="0" max="100"></div>
+        <div class="form-field"><label>Quant (/35)</label><input type="number" id="logQ" min="0" max="35"></div>
+        <div class="form-field"><label>Reasoning (/35)</label><input type="number" id="logR" min="0" max="35"></div>
+        <div class="form-field"><label>English (/30)</label><input type="number" id="logE" min="0" max="30"></div>
+        <div class="form-field"><label>Weekly assessment (/40)</label><input type="number" id="logAssess" min="0" max="40"></div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr">
+        <div class="form-field"><label>Top weak topics this week</label><textarea id="logWeak" placeholder="e.g. Seating arrangement, DI caselet..."></textarea></div>
+        <div class="form-field"><label>Notes — what went well / what to fix</label><textarea id="logNotes" placeholder="Reflections for this week..."></textarea></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveWeekLog()"><i class="ti ti-device-floppy" style="margin-right:5px"></i>Save week log</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="view" id="view-progress">
+    <div class="card">
+      <h2><i class="ti ti-chart-line"></i> OMR mock score trend</h2>
+      <div class="chart-wrap"><canvas id="omrChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><i class="ti ti-chart-bar"></i> Section-wise scores</h2>
+      <div class="chart-wrap"><canvas id="sectionChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h2><i class="ti ti-notes"></i> Weekly notes history</h2>
+      <div id="notesHistory"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===================== DATA =====================
+const PRELIMS_DATE = new Date('2026-10-01');
+
+const TOPICS = [
+  {week:1, label:'Week 1', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Number system + Simplification', s:'BODMAS, approximation, fractions. 30 PYQs after concept.'},
+      {t:'Number series', s:'Missing number & wrong number series — 5 major types.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Syllogism', s:'All/Some/No statements — Venn diagram method.'},
+      {t:'Blood relations', s:'Tree method. Coded blood relations.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Reading comprehension basics', s:'1 RC passage daily. Main idea + inference.'},
+      {t:'Vocabulary building', s:'10 words/day — synonyms, antonyms, usage.'},
+    ]},
+  ]},
+  {week:2, label:'Week 2', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Percentage + Profit & Loss', s:'SP/CP/Discount formulas. Successive % change.'},
+      {t:'Ratio & Proportion + Averages', s:'Weighted average, mixture & alligation.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Coding-Decoding', s:'Letter shift, number coding, new pattern coding.'},
+      {t:'Inequalities', s:'Direct + coded inequalities. Fast elimination.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Cloze test', s:'Contextual meaning, tone matching. 2 passages/day.'},
+      {t:'Fill in the blanks', s:'Single + double fillers. Grammar revision.'},
+    ]},
+  ]},
+  {week:3, label:'Week 3', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Simple & Compound Interest', s:'SI/CI formulas, difference formula trick.'},
+      {t:'Time & Work + Pipes & Cisterns', s:'LCM method. Efficiency-based problems.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Seating arrangement — linear', s:'Single/double row, facing/same direction.'},
+      {t:'Seating arrangement — circular', s:'Circular, hexagonal. Facing in/out.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Error detection', s:'Subject-verb agreement, tense, prepositions.'},
+      {t:'Para jumbles', s:'Mandatory pair method.'},
+    ]},
+  ]},
+  {week:4, label:'Week 4', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Speed, Distance & Time', s:'Trains, boats & streams. Relative speed.'},
+      {t:'Data Interpretation — basic', s:'Bar, line, pie chart. % calc speed drills.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Puzzles — floor/flat type', s:'7-floor building, multi-variable puzzles.'},
+      {t:'Puzzles — box/scheduling', s:'Box stacking, day-month scheduling.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Sentence improvement', s:'Bold part replacement, phrase correction.'},
+      {t:'RC — advanced passages', s:'Banking themed. Tone + inference.'},
+    ]},
+  ]},
+  {week:5, label:'Week 5', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Probability + P&C', s:'Cards, dice, balls. nCr/nPr shortcuts.'},
+      {t:'Quadratic equations', s:'Factorization + formula. Root relations.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Direction sense', s:'Compass, shadow-based, distance calc.'},
+      {t:'Alphanumeric series', s:'Letter-number patterns, missing element.'},
+    ]},
+    {name:'General awareness', tag:'tag-ga', icon:'ti-building-bank', items:[
+      {t:'Banking basics', s:'RBI, CRR, SLR, repo rate, NABARD, SEBI.'},
+      {t:'Government schemes', s:'Jan Dhan, Mudra, PM Awas, PM Kisan.'},
+    ]},
+  ]},
+  {week:6, label:'Week 6', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'DI — advanced sets', s:'Caselet, missing data, table+graph combo.'},
+      {t:'Misc arithmetic', s:'Partnership, Ages, Mensuration revision.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Input-Output', s:'Word-number rearrangement, pattern ID.'},
+      {t:'Data sufficiency + critical reasoning', s:'Two-statement format.'},
+    ]},
+    {name:'General awareness', tag:'tag-ga', icon:'ti-building-bank', items:[
+      {t:'Static GK', s:'Capitals, currencies, bank HQs, dams, awards.'},
+      {t:'Current affairs — last 3 months', s:'Daily CA app quiz.'},
+    ]},
+  ]},
+  {week:7, label:'Week 7', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Mixed PYQ — full sets', s:'Full sectional PYQ practice, timed.'},
+      {t:'Speed drills', s:'Simplification 20 in 5 min, series 10 in 3 min.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Mixed puzzles — full sets', s:'Combine seating + box + floor variants.'},
+      {t:'Speed drills', s:'Inequality & coding — 10 Qs in 2 min.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Full sectional practice', s:'30 Qs in 15 min — exam pace.'},
+      {t:'Vocabulary revision', s:'Revise all words from week 1-6.'},
+    ]},
+  ]},
+  {week:8, label:'Week 8', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Revision — arithmetic topics', s:'Percentage, SI/CI, profit-loss recap.'},
+      {t:'Full sectional mock', s:'35 Qs in 20 min, review errors.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Revision — seating & puzzles', s:'Re-attempt week 3-4 puzzle sets.'},
+      {t:'Full sectional mock', s:'35 Qs in 20 min, review errors.'},
+    ]},
+    {name:'General awareness', tag:'tag-ga', icon:'ti-building-bank', items:[
+      {t:'Banking awareness deep dive', s:'Monetary policy, financial institutions.'},
+      {t:'Current affairs — ongoing', s:'Continue daily CA capsule.'},
+    ]},
+  ]},
+  {week:9, label:'Week 9', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'DI — caselet practice', s:'10 caselet sets, focus on accuracy.'},
+      {t:'Approximation speed round', s:'Daily 20-min speed practice.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'New pattern puzzles', s:'Practice latest exam pattern variations.'},
+      {t:'Mixed reasoning mock', s:'35 Qs full mock, analyze.'},
+    ]},
+    {name:'General awareness', tag:'tag-ga', icon:'ti-building-bank', items:[
+      {t:'Static GK revision', s:'Quiz yourself on weeks 5-6 GK.'},
+      {t:'Current affairs — ongoing', s:'Continue daily CA capsule.'},
+    ]},
+  ]},
+  {week:10, label:'Week 10', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Full mock — Quant section', s:'35 Qs, 20 min, exam conditions.'},
+      {t:'Error log review', s:'Revisit all flagged Quant mistakes.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Full mock — Reasoning section', s:'35 Qs, 20 min, exam conditions.'},
+      {t:'Error log review', s:'Revisit all flagged Reasoning mistakes.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Full mock — English section', s:'30 Qs, 15 min, exam conditions.'},
+      {t:'Grammar rules consolidation', s:'Final review of all grammar topics.'},
+    ]},
+  ]},
+  {week:11, label:'Week 11', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Full-length OMR mock #1', s:'100 Qs, 60 min — exam simulation.'},
+      {t:'Mock analysis', s:'Categorize errors A/B/C, update tracker.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Weak topic revision', s:'Based on mock #1 errors.'},
+      {t:'Speed drills', s:'Continue daily speed practice.'},
+    ]},
+    {name:'General awareness', tag:'tag-ga', icon:'ti-building-bank', items:[
+      {t:'Current affairs — last month', s:'Focused capsule revision.'},
+      {t:'Banking awareness recap', s:'Quick revision quiz.'},
+    ]},
+  ]},
+  {week:12, label:'Week 12', sections:[
+    {name:'Quantitative aptitude', tag:'tag-q', icon:'ti-calculator', items:[
+      {t:'Full-length OMR mock #2', s:'100 Qs, 60 min — exam simulation.'},
+      {t:'Mock analysis', s:'Compare with mock #1 — track improvement.'},
+    ]},
+    {name:'Reasoning ability', tag:'tag-r', icon:'ti-brain', items:[
+      {t:'Weak topic revision', s:'Based on mock #2 errors.'},
+      {t:'Full syllabus checklist review', s:'Confirm all topics covered.'},
+    ]},
+    {name:'English language', tag:'tag-e', icon:'ti-writing', items:[
+      {t:'Vocabulary final list', s:'Compile master vocab list for revision.'},
+      {t:'RC speed practice', s:'5-min passages, target accuracy 90%+.'},
+    ]},
+  ]},
+  {week:13, label:'Week 13 — mock sprint', sections:[
+    {name:'Mock sprint — no new topics', tag:'tag-q', icon:'ti-target', items:[
+      {t:'2 full OMR mocks this week', s:'Sunday AM + Sunday PM sectional.'},
+      {t:'Speed drills daily', s:'Simplification 20 in 5 min, inequalities 10 in 2 min.'},
+      {t:'Error log revision only', s:'PYQ sets from weak areas, zero new concepts.'},
+    ]},
+  ]},
+  {week:14, label:'Week 14 — mock sprint', sections:[
+    {name:'Mock sprint — no new topics', tag:'tag-q', icon:'ti-target', items:[
+      {t:'2 full OMR mocks this week', s:'Sunday AM + Sunday PM sectional.'},
+      {t:'Speed drills daily', s:'Continue daily speed practice.'},
+      {t:'Target score tracking', s:'Plot weekly scores, compare to last week.'},
+    ]},
+  ]},
+  {week:15, label:'Week 15 — mock sprint', sections:[
+    {name:'Mock sprint — no new topics', tag:'tag-q', icon:'ti-target', items:[
+      {t:'2 full OMR mocks this week', s:'Sunday AM + Sunday PM sectional.'},
+      {t:'Speed drills daily', s:'Continue daily speed practice.'},
+      {t:'Revise error log thoroughly', s:'Focus on recurring mistake patterns.'},
+    ]},
+  ]},
+  {week:16, label:'Week 16 — final week', sections:[
+    {name:'Mock sprint — final tune-up', tag:'tag-q', icon:'ti-target', items:[
+      {t:'1 light mock early in week', s:'Do not overdo it — confidence building only.'},
+      {t:'Light revision only', s:'Formula sheets, vocab list, GK skim.'},
+      {t:'Rest well before exam day', s:'Sleep 7+ hrs, no late-night cramming.'},
+    ]},
+  ]},
+];
+
+const WEEKDAY_SCHEDULE = [
+  {time:'5:00 – 6:00 AM', title:'Morning study (1 hr)', sub:'Quant concepts or Reasoning puzzles. Quiet, focused — no phone.'},
+  {time:'6:00 – 7:30 AM', title:'Get ready + board bus', sub:'Prepare bus study material the night before.'},
+  {time:'7:30 – 8:30 AM', title:'Bus to work — study (1 hr)', sub:'GA / current affairs, vocab flashcards. Light reading only.'},
+  {time:'9:00 – 6:00 PM', title:'Job', sub:'Lunch break: 10 vocab cards or 1 short RC passage.'},
+  {time:'6:00 – 7:00 PM', title:'Return bus — study (1 hr)', sub:'English sets (Cloze, Error detection) + PYQs.'},
+  {time:'7:00 – 8:00 PM', title:'Dinner + rest', sub:'No study. Recovery time.'},
+  {time:'8:00 – 9:00 PM', title:'Evening study (1 hr)', sub:'Reasoning / Quant PYQ practice. Revise morning notes. Sleep by 10 PM.'},
+];
+
+const SUNDAY_SCHEDULE = [
+  {time:'6:00 – 6:30 AM', title:'Wake up + warm-up', sub:'Light exercise, light breakfast.'},
+  {time:'6:30 – 9:30 AM', title:'OMR mock test — full paper (3 hrs)', sub:'Strictly timed. No phone, no breaks. Exam conditions.'},
+  {time:'9:30 – 10:00 AM', title:'Break (30 min)', sub:'Breakfast. Do not check answers yet.'},
+  {time:'10:00 – 11:30 AM', title:'Mock analysis (1.5 hrs)', sub:'Categorize wrong answers: concept gap / silly mistake / time pressure.'},
+  {time:'11:30 – 1:00 PM', title:'Weak topic deep work (1.5 hrs)', sub:'Top 2 weak areas — concept + 15 questions each.'},
+  {time:'1:00 – 2:30 PM', title:'Lunch + rest (1.5 hrs)', sub:'Full rest. Non-negotiable.'},
+  {time:'2:30 – 3:30 PM', title:'Weekly revision (1 hr)', sub:'Recall mode — formulas, vocab, GA from this week.'},
+  {time:'3:30 – 4:30 PM', title:'Weekly assessment quiz (1 hr)', sub:'40 Qs covering this weeks topics. Score it.'},
+  {time:'4:30 – 5:30 PM', title:'Current affairs + GA (1 hr)', sub:'Last 7 days CA recap.'},
+  {time:'5:30 – 6:30 PM', title:'Next week planning (1 hr)', sub:'Update error log, set mock target, prep bus material.'},
+  {time:'6:30 PM+', title:'Full rest — evening off', sub:'No study after 6:30 PM Sunday.'},
+];
+
+const TIPS = [
+  "Accuracy over speed for the first 2 months. Speed comes naturally with practice.",
+  "Never leave a question blank if you have a 50%+ guess — but don't wildly guess either. IBPS has 0.25 negative marking.",
+  "Your commute is an asset — protect it. 2 hours of bus study daily adds up to 10+ hrs/week.",
+  "If silly mistakes (category B) are over 30% of errors, slow down by 5 minutes next mock.",
+  "Sunday evening after 6:30 PM is rest time. Recovery is part of preparation, not a break from it.",
+  "Target 85%+ accuracy before pushing for speed in mocks.",
+  "Don't skip GA — it's some of the easiest marks available in both Prelims and Mains.",
+  "Seating arrangement is the highest weightage Reasoning topic — aim for near 100% accuracy.",
+  "A score drop two weeks in a row means: go back to the error log, not new content.",
+  "7 hours of sleep minimum. Fatigue destroys both retention and exam-day speed."
+];
+
+// ===================== STORAGE HELPERS =====================
+async function loadData(key, fallback){
+  try{
+    const res = await window.storage.get(key);
+    return res ? JSON.parse(res.value) : fallback;
+  }catch(e){
+    return fallback;
+  }
+}
+async function saveData(key, value){
+  try{
+    await window.storage.set(key, JSON.stringify(value));
+  }catch(e){
+    console.error('storage error', e);
+  }
+}
+
+// ===================== STATE =====================
+let state = {
+  topicChecks: {},     // "1-0-0": true
+  weekLogs: {},        // "1": {omr,q,r,e,assess,weak,notes}
+  dailyChecks: {},      // "2026-06-14": [true,false,...]
+  streak: 0,
+  lastActiveDate: null
+};
+
+let selectedTopicWeek = 1;
+let selectedLogWeek = 1;
+let selectedDay = 'weekday';
+
+// ===================== INIT =====================
+async function init(){
+  state.topicChecks = await loadData('topicChecks', {});
+  state.weekLogs = await loadData('weekLogs', {});
+  state.dailyChecks = await loadData('dailyChecks', {});
+  state.streak = await loadData('streak', 0);
+  state.lastActiveDate = await loadData('lastActiveDate', null);
+
+  updateStreak();
+  setupNav();
+  setupWeekSelectors();
+  renderDashboard();
+  renderToday();
+  renderTopics();
+  renderWeekly();
+  renderProgress();
+
+  document.getElementById('dateLine').textContent = new Date().toLocaleDateString('en-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+}
+
+function updateStreak(){
+  const today = new Date().toISOString().slice(0,10);
+  if(state.lastActiveDate !== today){
+    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+    if(state.lastActiveDate === yesterday){
+      state.streak += 1;
+    }else if(state.lastActiveDate !== today){
+      state.streak = 1;
+    }
+    state.lastActiveDate = today;
+    saveData('streak', state.streak);
+    saveData('lastActiveDate', state.lastActiveDate);
+  }
+  document.getElementById('streakBadge').innerHTML = `<i class="ti ti-flame"></i> ${state.streak} day streak`;
+}
+
+// ===================== NAV =====================
+function setupNav(){
+  document.querySelectorAll('.nav button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-'+btn.dataset.view).classList.add('active');
+      if(btn.dataset.view === 'progress') renderProgress();
+      if(btn.dataset.view === 'dashboard') renderDashboard();
+    });
+  });
+}
+
+// ===================== TOAST =====================
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ===================== DASHBOARD =====================
+function getCurrentWeekNumber(){
+  // approximate: assume program started "now" — use stored start date
+  return null;
+}
+
+function renderDashboard(){
+  // days to prelims
+  const now = new Date();
+  const diff = Math.ceil((PRELIMS_DATE - now) / 86400000);
+  document.getElementById('daysToPrelims').textContent = diff > 0 ? diff : 0;
+
+  // topics progress
+  let total = 0, done = 0;
+  TOPICS.forEach(w=>{
+    w.sections.forEach(sec=>{
+      sec.items.forEach((item, idx)=>{
+        total++;
+        if(state.topicChecks[`${w.week}-${sec.name}-${idx}`]) done++;
+      });
+    });
+  });
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById('topicsProgress').textContent = pct + '%';
+  document.getElementById('topicsBar').style.width = pct + '%';
+
+  // current week — find first week with incomplete topics
+  let currentWeek = 16;
+  for(const w of TOPICS){
+    let weekDone = true;
+    w.sections.forEach(sec=>sec.items.forEach((item,idx)=>{
+      if(!state.topicChecks[`${w.week}-${sec.name}-${idx}`]) weekDone = false;
+    }));
+    if(!weekDone){ currentWeek = w.week; break; }
+  }
+  document.getElementById('currentWeek').textContent = 'Week ' + currentWeek;
+  const phase = currentWeek <= 12 ? 'Learning phase' : 'Mock sprint phase';
+  document.getElementById('currentPhase').textContent = phase;
+
+  // latest OMR score
+  const loggedWeeks = Object.keys(state.weekLogs).map(Number).sort((a,b)=>a-b);
+  if(loggedWeeks.length){
+    const lastWeek = loggedWeeks[loggedWeeks.length-1];
+    const log = state.weekLogs[lastWeek];
+    document.getElementById('latestOmr').textContent = (log.omr || 0) + ' / 100';
+    if(loggedWeeks.length >= 2){
+      const prevWeek = loggedWeeks[loggedWeeks.length-2];
+      const prevLog = state.weekLogs[prevWeek];
+      const delta = (log.omr||0) - (prevLog.omr||0);
+      document.getElementById('omrTrend').textContent = delta >= 0 ? `+${delta} from week ${prevWeek}` : `${delta} from week ${prevWeek}`;
+    }else{
+      document.getElementById('omrTrend').textContent = `Week ${lastWeek} logged`;
+    }
+  }else{
+    document.getElementById('latestOmr').textContent = '--';
+    document.getElementById('omrTrend').textContent = 'No mocks logged yet';
+  }
+
+  // week overview
+  const overviewEl = document.getElementById('weekOverview');
+  overviewEl.innerHTML = TOPICS.map(w=>{
+    let wTotal=0, wDone=0;
+    w.sections.forEach(sec=>sec.items.forEach((item,idx)=>{
+      wTotal++;
+      if(state.topicChecks[`${w.week}-${sec.name}-${idx}`]) wDone++;
+    }));
+    const complete = wTotal>0 && wDone===wTotal;
+    const log = state.weekLogs[w.week];
+    return `<div class="week-row ${complete?'done':''}">
+      <div class="wk-num">${complete?'<i class=\"ti ti-check\"></i>':w.week}</div>
+      <div class="wk-info">
+        <div class="wk-title">${w.label}</div>
+        <div class="wk-sub">${wDone}/${wTotal} topics done${log ? ' · assessment ' + (log.assess||0) + '/40' : ''}</div>
+      </div>
+      <div class="wk-score">${log ? (log.omr||0) + '/100' : '—'}</div>
+    </div>`;
+  }).join('');
+
+  // quick tip — rotate by day of year
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(),0,0)) / 86400000);
+  document.getElementById('quickTip').textContent = TIPS[dayOfYear % TIPS.length];
+
+  // this week's focus
+  const focusWeek = TOPICS.find(w=>w.week===currentWeek);
+  if(focusWeek){
+    document.getElementById('weekFocus').innerHTML = focusWeek.sections.map(sec=>
+      `<div style="margin-bottom:8px"><span class="section-tag ${sec.tag}"><i class="ti ${sec.icon}" style="font-size:14px"></i>${sec.name}</span>
+       <div style="margin-top:4px;font-size:12.5px;color:var(--text2)">${sec.items.map(i=>i.t).join(' · ')}</div></div>`
+    ).join('');
+  }
+}
+
+// ===================== TODAY =====================
+function setupDayTabs(){
+  const tabs = document.getElementById('dayTabs');
+  tabs.innerHTML = `
+    <button class="${selectedDay==='weekday'?'active':''}" data-day="weekday"><i class="ti ti-briefcase" style="margin-right:5px"></i>Weekday</button>
+    <button class="${selectedDay==='sunday'?'active':''}" data-day="sunday"><i class="ti ti-sun" style="margin-right:5px"></i>Sunday</button>
+  `;
+  tabs.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      selectedDay = btn.dataset.day;
+      setupDayTabs();
+      renderToday();
+    });
+  });
+}
+
+function renderToday(){
+  setupDayTabs();
+  const schedule = selectedDay === 'weekday' ? WEEKDAY_SCHEDULE : SUNDAY_SCHEDULE;
+  const today = new Date().toISOString().slice(0,10);
+  const checkKey = today + '-' + selectedDay;
+  if(!state.dailyChecks[checkKey]) state.dailyChecks[checkKey] = new Array(schedule.length).fill(false);
+  const checks = state.dailyChecks[checkKey];
+
+  const container = document.getElementById('todaySchedule');
+  container.innerHTML = schedule.map((slot, idx)=>`
+    <div class="slot-row">
+      <input type="checkbox" class="slot-check" data-idx="${idx}" ${checks[idx]?'checked':''}>
+      <div class="slot-time">${slot.time}</div>
+      <div class="slot-content">
+        <div class="slot-title">${slot.title}</div>
+        <div class="slot-sub">${slot.sub}</div>
+      </div>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('.slot-check').forEach(cb=>{
+    cb.addEventListener('change', async ()=>{
+      const idx = parseInt(cb.dataset.idx);
+      checks[idx] = cb.checked;
+      await saveData('dailyChecks', state.dailyChecks);
+      updateTodayProgress(checks);
+      if(checks.every(c=>c)) showToast("Today's checklist complete! Great work.");
+    });
+  });
+
+  updateTodayProgress(checks);
+}
+
+function updateTodayProgress(checks){
+  const done = checks.filter(Boolean).length;
+  document.getElementById('todayProgress').textContent = `${done} / ${checks.length} done`;
+}
+
+// ===================== TOPICS =====================
+function setupWeekSelectors(){
+  const topicSel = document.getElementById('topicWeekSelector');
+  const logSel = document.getElementById('logWeekSelector');
+  TOPICS.forEach(w=>{
+    const b1 = document.createElement('button');
+    b1.textContent = 'W' + w.week;
+    b1.className = w.week===selectedTopicWeek ? 'active' : '';
+    b1.addEventListener('click', ()=>{ selectedTopicWeek = w.week; renderTopics(); });
+    topicSel.appendChild(b1);
+
+    const b2 = document.createElement('button');
+    b2.textContent = 'W' + w.week;
+    b2.className = w.week===selectedLogWeek ? 'active' : '';
+    b2.addEventListener('click', ()=>{ selectedLogWeek = w.week; renderWeekly(); });
+    logSel.appendChild(b2);
+  });
+}
+
+function refreshWeekSelectorActive(containerId, selected){
+  document.querySelectorAll(`#${containerId} button`).forEach((btn,i)=>{
+    btn.classList.toggle('active', TOPICS[i].week === selected);
+  });
+}
+
+function renderTopics(){
+  refreshWeekSelectorActive('topicWeekSelector', selectedTopicWeek);
+  const week = TOPICS.find(w=>w.week===selectedTopicWeek);
+  const container = document.getElementById('topicContent');
+  container.innerHTML = `<div class="card"><h2><i class="ti ti-calendar"></i> ${week.label}</h2>` +
+    week.sections.map(sec=>`
+      <div class="topic-section">
+        <div class="tsec-head"><span class="section-tag ${sec.tag}"><i class="ti ${sec.icon}" style="font-size:14px"></i>${sec.name}</span></div>
+        ${sec.items.map((item,idx)=>{
+          const key = `${week.week}-${sec.name}-${idx}`;
+          const checked = !!state.topicChecks[key];
+          return `<div class="topic-item ${checked?'checked':''}" data-key="${key}">
+            <input type="checkbox" ${checked?'checked':''}>
+            <div><div class="t-title">${item.t}</div><div class="t-sub">${item.s}</div></div>
+          </div>`;
+        }).join('')}
+      </div>
+    `).join('') + `</div>`;
+
+  container.querySelectorAll('.topic-item').forEach(el=>{
+    const cb = el.querySelector('input');
+    const toggle = async ()=>{
+      const key = el.dataset.key;
+      state.topicChecks[key] = !state.topicChecks[key];
+      cb.checked = state.topicChecks[key];
+      el.classList.toggle('checked', state.topicChecks[key]);
+      await saveData('topicChecks', state.topicChecks);
+      renderDashboard();
+    };
+    cb.addEventListener('click', e=>{ e.stopPropagation(); toggle(); });
+    el.addEventListener('click', e=>{ if(e.target.tagName !== 'INPUT') toggle(); });
+  });
+}
+
+// ===================== WEEKLY LOG =====================
+function renderWeekly(){
+  refreshWeekSelectorActive('logWeekSelector', selectedLogWeek);
+  const log = state.weekLogs[selectedLogWeek] || {};
+  document.getElementById('logOmr').value = log.omr ?? '';
+  document.getElementById('logQ').value = log.q ?? '';
+  document.getElementById('logR').value = log.r ?? '';
+  document.getElementById('logE').value = log.e ?? '';
+  document.getElementById('logAssess').value = log.assess ?? '';
+  document.getElementById('logWeak').value = log.weak ?? '';
+  document.getElementById('logNotes').value = log.notes ?? '';
+}
+
+async function saveWeekLog(){
+  state.weekLogs[selectedLogWeek] = {
+    omr: parseFloat(document.getElementById('logOmr').value) || 0,
+    q: parseFloat(document.getElementById('logQ').value) || 0,
+    r: parseFloat(document.getElementById('logR').value) || 0,
+    e: parseFloat(document.getElementById('logE').value) || 0,
+    assess: parseFloat(document.getElementById('logAssess').value) || 0,
+    weak: document.getElementById('logWeak').value,
+    notes: document.getElementById('logNotes').value,
+    date: new Date().toISOString().slice(0,10)
+  };
+  await saveData('weekLogs', state.weekLogs);
+  showToast(`Week ${selectedLogWeek} log saved`);
+  renderDashboard();
+  renderProgress();
+}
+
+// ===================== PROGRESS =====================
+let omrChartInstance = null;
+let sectionChartInstance = null;
+
+function renderProgress(){
+  const weeks = Object.keys(state.weekLogs).map(Number).sort((a,b)=>a-b);
+  const labels = weeks.map(w=>'W'+w);
+  const omrData = weeks.map(w=>state.weekLogs[w].omr || 0);
+  const qData = weeks.map(w=>state.weekLogs[w].q || 0);
+  const rData = weeks.map(w=>state.weekLogs[w].r || 0);
+  const eData = weeks.map(w=>state.weekLogs[w].e || 0);
+
+  const navy = getComputedStyle(document.documentElement).getPropertyValue('--navy').trim();
+  const purple = getComputedStyle(document.documentElement).getPropertyValue('--purple').trim();
+  const teal = getComputedStyle(document.documentElement).getPropertyValue('--teal').trim();
+  const amber = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim();
+  const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text2').trim();
+  const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim();
+
+  if(omrChartInstance) omrChartInstance.destroy();
+  if(sectionChartInstance) sectionChartInstance.destroy();
+
+  const omrCtx = document.getElementById('omrChart').getContext('2d');
+  if(weeks.length === 0){
+    document.getElementById('omrChart').parentElement.innerHTML = '<div class="empty-msg">No mock scores logged yet. Add a weekly log to see your trend.</div>';
+  }else{
+    omrChartInstance = new Chart(omrCtx, {
+      type:'line',
+      data:{ labels, datasets:[{
+        label:'OMR score (/100)', data: omrData,
+        borderColor: navy, backgroundColor: navy+'33',
+        tension:0.3, fill:true, pointRadius:4
+      }]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        scales:{
+          y:{min:0, max:100, ticks:{color:textColor}, grid:{color:gridColor}},
+          x:{ticks:{color:textColor}, grid:{display:false}}
+        },
+        plugins:{legend:{labels:{color:textColor}}}
+      }
+    });
+  }
+
+  const secCtx = document.getElementById('sectionChart').getContext('2d');
+  if(weeks.length === 0){
+    document.getElementById('sectionChart').parentElement.innerHTML = '<div class="empty-msg">No section scores logged yet.</div>';
+  }else{
+    sectionChartInstance = new Chart(secCtx, {
+      type:'bar',
+      data:{ labels, datasets:[
+        {label:'Quant (/35)', data:qData, backgroundColor:navy},
+        {label:'Reasoning (/35)', data:rData, backgroundColor:purple},
+        {label:'English (/30)', data:eData, backgroundColor:teal},
+      ]},
+      options:{
+        responsive:true, maintainAspectRatio:false,
+        scales:{
+          y:{beginAtZero:true, ticks:{color:textColor}, grid:{color:gridColor}},
+          x:{ticks:{color:textColor}, grid:{display:false}}
+        },
+        plugins:{legend:{labels:{color:textColor}}}
+      }
+    });
+  }
+
+  // notes history
+  const notesEl = document.getElementById('notesHistory');
+  if(weeks.length === 0){
+    notesEl.innerHTML = '<div class="empty-msg">No notes yet.</div>';
+  }else{
+    notesEl.innerHTML = weeks.slice().reverse().map(w=>{
+      const log = state.weekLogs[w];
+      if(!log.notes && !log.weak) return '';
+      return `<div style="padding:10px 0;border-bottom:0.5px solid var(--border)">
+        <div style="font-size:13px;font-weight:500;margin-bottom:4px">Week ${w} <span class="small-muted">(${log.date||''})</span></div>
+        ${log.weak ? `<div class="note-text"><strong style="font-weight:500">Weak topics:</strong> ${log.weak}</div>` : ''}
+        ${log.notes ? `<div class="note-text" style="margin-top:4px">${log.notes}</div>` : ''}
+      </div>`;
+    }).join('') || '<div class="empty-msg">No notes recorded yet.</div>';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
